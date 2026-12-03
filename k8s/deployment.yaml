@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ransomware-behavior-monitor
+  labels:
+    app: ransomware-behavior-monitor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ransomware-behavior-monitor
+  template:
+    metadata:
+      labels:
+        app: ransomware-behavior-monitor
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: edr-monitor
+          image: ghcr.io/chiru9030/ransomware-behavior-monitor:v1.0.0
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: edr-monitor-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data-vol
+              mountPath: /app/data
+            - name: tmp-vol
+              mountPath: /tmp
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: data-vol
+          emptyDir: {}
+        - name: tmp-vol
+          emptyDir:
+            medium: Memory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ransomware-behavior-monitor
+spec:
+  selector:
+    app: ransomware-behavior-monitor
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000

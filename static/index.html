@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ransomware Behavior Monitor v1.0 | EDR Workbench</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Ransomware Behavior Monitor <span class="badge">v1.0.0 EDR</span></h1>
+      <p class="subtitle">Shannon Entropy Forensics &bull; Magic Header Spoof Detection &bull; Burst Velocity Correlator</p>
+    </div>
+    <div class="topbar-metrics">
+      <div class="pill">Velocity: <strong id="velocityBadge">0.00 ev/s</strong></div>
+      <div class="pill">Open Alerts: <strong id="openAlertsBadge">0</strong></div>
+      <div class="pill">Quarantined: <strong id="quarantinedBadge">0</strong></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel auth-panel">
+      <div class="auth-row">
+        <label for="apiKeyInput">EDR Session API Key</label>
+        <input id="apiKeyInput" type="password" placeholder="Enter EDR_API_KEY" autocomplete="off" />
+        <button id="authBtn" type="button" class="btn primary">Unlock EDR Console</button>
+        <span id="authStatus" class="status-text">Locked</span>
+      </div>
+    </section>
+
+    <div class="grid-two">
+      <section class="panel">
+        <h2>Byte-Level Ransomware &amp; Magic-Header Inspector</h2>
+        <div class="controls-row">
+          <button id="presetEncryptedBtn" type="button" class="btn danger-outline">Load Encrypted .pdf.locked</button>
+          <button id="presetSpoofedBtn" type="button" class="btn warn-outline">Load Header-Destroyed .png</button>
+          <button id="presetCleanBtn" type="button" class="btn safe-outline">Load Clean JSON Config</button>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="filenameInput">Target Filename</label>
+            <input id="filenameInput" type="text" value="q4_financials.pdf.locked" />
+          </div>
+          <div class="field">
+            <label for="velocityInput">Simulated Burst Velocity (ev/s)</label>
+            <input id="velocityInput" type="number" step="0.5" min="0" max="100" value="4.5" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="payloadInput">Base64 Payload Buffer (or select local file)</label>
+          <textarea id="payloadInput" rows="3"></textarea>
+        </div>
+
+        <div class="action-row">
+          <input id="filePicker" type="file" />
+          <button id="scanBytesBtn" type="button" class="btn primary">Run Entropy &amp; Magic Scan</button>
+          <button id="runBurstBtn" type="button" class="btn accent">Run Safe Burst Drill (12 Files)</button>
+        </div>
+
+        <div id="scanResultBox" class="result-card hidden">
+          <div class="result-header">
+            <span id="resultTitle" class="result-title"></span>
+            <span id="resultSeverity" class="sev-pill">LOW</span>
+          </div>
+          <div class="stats-grid">
+            <div><span>Shannon Entropy</span><strong id="statEntropy">0.0000</strong></div>
+            <div><span>Chi-Square Uniformity</span><strong id="statChi2">0.00</strong></div>
+            <div><span>ASCII Ratio</span><strong id="statAscii">0.00</strong></div>
+            <div><span>Risk Score</span><strong id="statRisk">0 / 100</strong></div>
+          </div>
+          <p id="resultRules" class="rules-line"></p>
+          <p id="resultMismatch" class="mismatch-line"></p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>16-Bucket Byte Distribution Histogram (0x00 &ndash; 0xFF)</h2>
+        <p class="hint">Uniform flat bars across all 16 nibble buckets (&sim;6.25% each) indicate AES/ChaCha20 ciphertext or PRNG packing.</p>
+        <canvas id="entropyCanvas" width="580" height="290"></canvas>
+        <div id="chartCaption" class="chart-caption">Run a byte scan or burst drill to plot distribution.</div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="table-header">
+        <h2>Persistent SQLite WAL Alert &amp; Quarantine Queue</h2>
+        <button id="refreshAlertsBtn" type="button" class="btn">Refresh Queue</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Artifact</th>
+              <th>Source</th>
+              <th>Entropy</th>
+              <th>Velocity</th>
+              <th>Risk</th>
+              <th>Severity</th>
+              <th>Rules</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="alertsTableBody">
+            <tr><td colspan="10" class="empty-cell">Unlock EDR console to view persisted alerts.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

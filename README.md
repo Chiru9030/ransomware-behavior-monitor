@@ -1,43 +1,93 @@
-# Ransomware Behavior Monitor
+# Ransomware Behavior Monitor (`v1.0.0`)
 
-A lightweight Python daemon that monitors file system events for behavioral indicators of ransomware activity, utilizing mathematical entropy and operation velocity analysis.
+![Version](https://img.shields.io/badge/version-v1.0.0-blue)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
+![SQLite WAL](https://img.shields.io/badge/SQLite-WAL-003B57?logo=sqlite&logoColor=white)
+![Docker Hardened](https://img.shields.io/badge/Docker-NonRoot%20ReadOnly-2496ED?logo=docker&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-## 📖 Complete Brief
-Modern ransomware often circumvents traditional antivirus software by generating polymorphic executables. However, the *behavior* of ransomware—rapidly opening, encrypting, and saving hundreds of files—remains largely consistent. This project acts as a last line of defense. By hooking into the operating system's file events using the `watchdog` library, it monitors a specific directory in real time. It looks for two primary indicators of compromise (IoCs):
-1. **Operation Velocity:** Modifying an abnormally high number of files within a short time window (e.g., 20 files in under 5 seconds).
-2. **File Entropy:** Calculating the Shannon entropy of modified files. Encrypted data is highly random and therefore possesses an entropy score approaching 8.0, whereas normal text or documents have much lower scores. 
+Production-grade behavioral ransomware Endpoint Detection & Response (EDR) workbench combining Shannon byte-entropy analysis, magic-header vs. extension overwrite forensics, Pearson chi-square ciphertext uniformity scoring, canary tripwires, and sliding-window modification burst correlation with persistent SQLite WAL alert quarantine management.
 
-## ✨ Features
-- **Heuristic Behavioral Detection:** Spots malicious action patterns rather than static file signatures.
-- **Real-Time Entropy Calculation:** Reads file headers as they are modified to detect the high-entropy signature of encryption.
-- **Lightweight Daemon:** Implemented using `watchdog` for minimal CPU and memory overhead during continuous operation.
+## Live Demo & Screenshot
 
-## 🛠 Prerequisites
-- Python 3.x
-- `watchdog`
+![Ransomware Behavior Monitor EDR Workbench](docs/screenshot.png)
 
-## 🚀 How to Run
+![Ransomware Behavior Monitor Interactive Demo](docs/demo.gif)
 
-1. **Navigate to the monitor directory:**
-   ```bash
-   cd ./ransomware-behavior-monitor/
-   ```
+## Architecture Flow
 
-2. **Install dependencies:**
-   ```bash
-   pip3 install -r requirements.txt
-   ```
+```mermaid
+flowchart LR
+    A[Artifact Buffer / Safe Watch Dir] --> B[Shannon Entropy & Chi-Square Uniformity]
+    A --> C[Magic Header vs Extension Forensics]
+    A --> D[Sliding-Window VelocityTracker]
+    B --> E{Behavioral Risk Scoring Engine}
+    C --> E
+    D --> E
+    E -->|CRITICAL / HIGH / MED| F[(SQLite WAL Alert & Quarantine Queue)]
+    E --> G[16-Bucket Nibble Histogram Canvas UI]
+    F --> H[PATCH /api/alerts/:id QUARANTINED]
+```
 
-3. **Run the monitor:**
-   ```bash
-   python3 monitor.py
-   ```
-   *(Note: The script automatically creates a `./monitor_target` directory to watch if it doesn't already exist).*
+## Key Capabilities
 
-4. **Testing the Detection Logic:**
-   Leave the script running in terminal A. Open terminal B and quickly create several files or dump highly randomized, encrypted data into `./monitor_target` to trigger the alerts:
-   ```text
-   Starting Ransomware Behavior Monitor on ./monitor_target...
-   [ALERT] Rapid file modifications detected! Possible ransomware behavior.
-   [ALERT] High entropy file detected: ./monitor_target/encrypted.dat (Entropy: 7.95)
-   ```
+- **Shannon Entropy & Ciphertext Uniformity**: Computes true $0.0\text{--}8.0$ bits/byte Shannon entropy plus Pearson $\chi^2$ byte distribution test across 256 byte values.
+- **Magic Header Overwrite Forensics**: Verifies `.png`, `.jpg`, `.pdf`, `.zip`, `.docx`, `.xlsx`, `.gif`, and text/JSON buffers against expected headers to flag header-destroyed or extension-spoofed files.
+- **Burst Velocity & Canary Tripwires**: Tracks file-modification bursts across a rolling sliding window (`EDR-MASS-ENCRYPT-BURST`) and flags known ransomware extensions (`.locked`, `.enc`, `.crypt`, `.lockbit`, `.akira`) and decoy tripwire filenames (`EDR-CANARY-TRIPWIRE`).
+- **Path-Traversal Safe Directory Scanner**: Canonicalizes `WATCH_DIR` boundaries via `Path.resolve()` and rejects any `..` directory escape or symlink traversal.
+- **Hardened Runtime**: Non-root `UID 1000`, `read_only` root filesystem support, strict Content-Security-Policy headers, HTTPOnly HMAC session cookies / `X-API-Key` header auth via `secrets.compare_digest`.
+
+## Quick Start
+
+### 1. Local Python CLI & Workbench
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# Populate EDR_API_KEY and SESSION_SECRET in .env
+set -a && source .env && set +a
+
+# CLI scan on a safe workspace directory
+python main.py scan --dir ./sample_workspace
+
+# Start FastAPI EDR Workbench
+python main.py serve
+```
+
+### 2. Hardened Docker & Compose
+
+```bash
+cp .env.example .env
+# Edit .env with strong EDR_API_KEY and SESSION_SECRET values
+
+docker compose up --build -d
+```
+
+Or standalone `docker run`:
+
+```bash
+docker build -t ransomware-behavior-monitor:v1.0.0 .
+docker run -d \
+  --read-only \
+  --user 1000:1000 \
+  --cap-drop=ALL \
+  --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  -v edr_data:/app/data \
+  --env-file .env \
+  -p 8000:8000 \
+  ransomware-behavior-monitor:v1.0.0
+```
+
+### 3. Kubernetes & Render Deployment
+
+- Kubernetes hardened non-root manifests: `kubectl apply -f k8s/deployment.yaml`
+- Render Blueprint: `render.yaml`
+- Ubuntu `systemd` VM setup: `deploy/vm/bootstrap.sh`
+
+## Verification
+
+```bash
+pytest -v
+```
